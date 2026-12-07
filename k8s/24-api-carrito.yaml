@@ -1,0 +1,65 @@
+# api-carrito (Node + Express). Guarda los carritos EN MEMORIA: debe tener 1 sola replica
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-carrito
+  namespace: tienda
+  labels:
+    app: api-carrito
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-carrito
+  template:
+    metadata:
+      labels:
+        app: api-carrito
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: api-carrito
+          image: api-carrito:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8005
+          env:
+            - name: PORT
+              value: "8005"
+          startupProbe:         
+            httpGet:
+              path: /health
+              port: 8005
+            periodSeconds: 5
+            failureThreshold: 40
+          readinessProbe:       
+            httpGet:
+              path: /health
+              port: 8005
+            periodSeconds: 5
+          livenessProbe:        
+            httpGet:
+              path: /health
+              port: 8005
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: "500m"
+              memory: 128Mi
+---
+
+kind: Service
+metadata:
+  name: api-carrito
+  namespace: tienda
+spec:
+  type: LoadBalancer
+  selector:
+    app: api-carrito
+  ports:
+    - port: 8005
+      targetPort: 8005

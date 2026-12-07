@@ -1,0 +1,66 @@
+# api-envios (FastAPI): cotizar, generar guia y rastreo. Sin base de datos
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-envios
+  namespace: tienda
+  labels:
+    app: api-envios
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-envios
+  template:
+    metadata:
+      labels:
+        app: api-envios
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: api-envios
+          image: api-envios:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8003
+          env:
+            - name: PORT
+              value: "8003"
+          startupProbe:         
+            httpGet:
+              path: /health
+              port: 8003
+            periodSeconds: 5
+            failureThreshold: 40
+          readinessProbe:       
+            httpGet:
+              path: /health
+              port: 8003
+            periodSeconds: 5
+          livenessProbe:        
+            httpGet:
+              path: /health
+              port: 8003
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: "500m"
+              memory: 256Mi
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-envios
+  namespace: tienda
+spec:
+  type: LoadBalancer
+  selector:
+    app: api-envios
+  ports:
+    - port: 8003
+      targetPort: 8003

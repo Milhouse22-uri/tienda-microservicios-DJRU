@@ -1,0 +1,91 @@
+# api-pedidos (PHP). Base: pedidos_db
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-pedidos
+  namespace: tienda
+  labels:
+    app: api-pedidos
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-pedidos
+  template:
+    metadata:
+      labels:
+        app: api-pedidos
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        - name: esperar-postgres
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z postgres 5432; do echo esperando postgres; sleep 2; done"]
+      containers:
+        - name: api-pedidos
+          image: api-pedidos:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8006
+          env:
+            - name: PORT
+              value: "8006"
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: tienda-config
+                  key: DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: tienda-config
+                  key: DB_PORT
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: tienda-secrets
+                  key: DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: tienda-secrets
+                  key: DB_PASSWORD
+            - name: DB_NAME
+              value: "pedidos_db"
+          startupProbe:          
+            httpGet:
+              path: /health
+              port: 8006
+            periodSeconds: 5
+            failureThreshold: 40
+          readinessProbe:        
+            httpGet:
+              path: /health
+              port: 8006
+            periodSeconds: 5
+          livenessProbe:         
+            httpGet:
+              path: /health
+              port: 8006
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: "500m"
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-pedidos
+  namespace: tienda
+spec:
+  type: LoadBalancer
+  selector:
+    app: api-pedidos
+  ports:
+    - port: 8006
+      targetPort: 8006

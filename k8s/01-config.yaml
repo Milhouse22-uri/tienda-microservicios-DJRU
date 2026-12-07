@@ -1,0 +1,21 @@
+# ConfigMap: configuracion NO secreta, compartida por las APIs que usan PostgreSQL
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tienda-config
+  namespace: tienda
+data:
+  DB_HOST: "postgres"  
+  DB_PORT: "5432"
+---
+# Secret: datos sensibles (usuario/contrasena de la base de datos y llave del JWT)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: tienda-secrets
+  namespace: tienda
+type: Opaque
+stringData:
+  DB_USER: "tienda"
+  DB_PASSWORD: "tienda123"
+  JWT_SECRET: "tienda-microservicios-djru-secreta-2026-jwt"

@@ -4,7 +4,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { ApiRes, Carrito, ItemCarrito } from '../models';
 
-// Siempre usa la API real (api-carrito, puerto 8005)
+
 @Injectable({ providedIn: 'root' })
 export class CarritoService {
   private http = inject(HttpClient);

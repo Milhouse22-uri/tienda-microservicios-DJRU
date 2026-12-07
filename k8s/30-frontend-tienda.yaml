@@ -1,0 +1,62 @@
+# frontend-tienda (Angular + nginx). Sin estado: se puede escalar. Publicado en localhost:4200
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-tienda
+  namespace: tienda
+  labels:
+    app: frontend-tienda
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend-tienda
+  template:
+    metadata:
+      labels:
+        app: frontend-tienda
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: frontend-tienda
+          image: frontend-tienda:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          startupProbe:          
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+            failureThreshold: 40
+          readinessProbe:       
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+          livenessProbe:        
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m #millicores 0.5 de un nucleo de CPU
+              memory: 32Mi #mebibytes de memoria ram
+            limits:
+              cpu: "200m"
+              memory: 128Mi 
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-tienda
+  namespace: tienda
+spec:
+  type: LoadBalancer
+  selector:
+    app: frontend-tienda
+  ports:
+    - port: 4200
+      targetPort: 80
